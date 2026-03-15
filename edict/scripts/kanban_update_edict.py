@@ -39,10 +39,12 @@ _JUNK_TITLES = {
     '你去开启', '测试', '试试', '看看',
 }
 
-STATE_ORG_MAP = {
-    'Taizi': '太子', 'Zhongshu': '中书省', 'Menxia': '门下省', 'Assigned': '尚书省',
-    'Doing': '执行中', 'Review': '尚书省', 'Done': '完成', 'Blocked': '阻塞',
-}
+# STATE_ORG_MAP（从 org_config.json 派生）
+_scripts_dir = str(pathlib.Path(__file__).resolve().parents[2] / 'scripts')
+if _scripts_dir not in sys.path:
+    sys.path.insert(0, _scripts_dir)
+from org_registry import get_registry as _get_registry
+STATE_ORG_MAP = _get_registry().state_org_map
 
 # State → Edict TaskState value 映射
 _STATE_TO_EDICT = {

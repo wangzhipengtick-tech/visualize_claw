@@ -55,24 +55,21 @@ STATE_TRANSITIONS = {
     TaskState.Blocked: {TaskState.Taizi, TaskState.Zhongshu, TaskState.Menxia, TaskState.Assigned, TaskState.Doing},
 }
 
-# 状态 → Agent 映射
+# 状态/组织 → Agent 映射（从 org_config.json 派生）
+import sys as _sys
+from pathlib import Path as _Path
+_scripts_dir = str(_Path(__file__).resolve().parents[4] / 'scripts')
+if _scripts_dir not in _sys.path:
+    _sys.path.insert(0, _scripts_dir)
+from org_registry import get_registry as _get_registry
+_org_reg = _get_registry()
+
 STATE_AGENT_MAP = {
-    TaskState.Taizi: "taizi",
-    TaskState.Zhongshu: "zhongshu",
-    TaskState.Menxia: "menxia",
-    TaskState.Assigned: "shangshu",
-    TaskState.Review: "shangshu",
+    TaskState(k): v for k, v in _org_reg.state_agent_map.items()
+    if k in TaskState.__members__ and v is not None
 }
 
-# 组织 → Agent 映射（六部）
-ORG_AGENT_MAP = {
-    "户部": "hubu",
-    "礼部": "libu",
-    "兵部": "bingbu",
-    "刑部": "xingbu",
-    "工部": "gongbu",
-    "吏部": "libu_hr",
-}
+ORG_AGENT_MAP = _org_reg.org_agent_map
 
 
 class Task(Base):

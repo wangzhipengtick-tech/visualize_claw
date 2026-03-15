@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "layers": {
+    "triage": {
+      "displayName": "太子",
+      "stateName": "Taizi",
+      "stateLabel": "太子分拣",
+      "icon": "🤴",
+      "action": "分拣",
+      "color": "#e8a040",
+      "pipelineDept": "太子",
+      "agents": [
+        {
+          "id": "taizi",
+          "label": "太子",
+          "role": "太子",
+          "duty": "飞书消息分拣与回奏",
+          "emoji": "🤴",
+          "rank": "储君",
+          "aliases": ["main"]
+        }
+      ]
+    },
+    "planning": {
+      "displayName": "中书省",
+      "stateName": "Zhongshu",
+      "stateLabel": "中书起草",
+      "icon": "📜",
+      "action": "起草",
+      "color": "#a07aff",
+      "pipelineDept": "中书省",
+      "agents": [
+        {
+          "id": "zhongshu",
+          "label": "中书省",
+          "role": "中书令",
+          "duty": "起草任务令与优先级",
+          "emoji": "📜",
+          "rank": "正一品"
+        }
+      ]
+    },
+    "review": {
+      "displayName": "门下省",
+      "stateName": "Menxia",
+      "stateLabel": "门下审议",
+      "icon": "🔍",
+      "action": "审议",
+      "color": "#6a9eff",
+      "pipelineDept": "门下省",
+      "agents": [
+        {
+          "id": "menxia",
+          "label": "门下省",
+          "role": "侍中",
+          "duty": "审议与退回机制",
+          "emoji": "🔍",
+          "rank": "正一品"
+        }
+      ]
+    },
+    "dispatch": {
+      "displayName": "尚书省",
+      "stateName": "Assigned",
+      "stateLabel": "已派发",
+      "icon": "📮",
+      "action": "派发",
+      "color": "#6aef9a",
+      "pipelineDept": "尚书省",
+      "agents": [
+        {
+          "id": "shangshu",
+          "label": "尚书省",
+          "role": "尚书令",
+          "duty": "派单与升级裁决",
+          "emoji": "📮",
+          "rank": "正一品"
+        }
+      ]
+    },
+    "execution": {
+      "displayName": "六部",
+      "stateName": null,
+      "stateLabel": "执行中",
+      "icon": "⚙️",
+      "action": "执行",
+      "color": "#44aaff",
+      "pipelineDept": "六部",
+      "agents": [
+        {
+          "id": "libu",
+          "label": "礼部",
+          "role": "礼部尚书",
+          "duty": "文档/汇报/规范",
+          "emoji": "📝",
+          "rank": "正二品",
+          "color": "#f5c842",
+          "orgName": "礼部"
+        },
+        {
+          "id": "hubu",
+          "label": "户部",
+          "role": "户部尚书",
+          "duty": "资源/预算/成本",
+          "emoji": "💰",
+          "rank": "正二品",
+          "color": "#ff9a6a",
+          "orgName": "户部"
+        },
+        {
+          "id": "bingbu",
+          "label": "兵部",
+          "role": "兵部尚书",
+          "duty": "应急与巡检",
+          "emoji": "⚔️",
+          "rank": "正二品",
+          "color": "#ff5270",
+          "orgName": "兵部"
+        },
+        {
+          "id": "xingbu",
+          "label": "刑部",
+          "role": "刑部尚书",
+          "duty": "合规/审计/红线",
+          "emoji": "⚖️",
+          "rank": "正二品",
+          "color": "#cc4444",
+          "orgName": "刑部"
+        },
+        {
+          "id": "gongbu",
+          "label": "工部",
+          "role": "工部尚书",
+          "duty": "工程交付与自动化",
+          "emoji": "🔧",
+          "rank": "正二品",
+          "color": "#44aaff",
+          "orgName": "工部"
+        },
+        {
+          "id": "libu_hr",
+          "label": "吏部",
+          "role": "吏部尚书",
+          "duty": "人事/培训/Agent管理",
+          "emoji": "👔",
+          "rank": "正二品",
+          "color": "#9b59b6",
+          "orgName": "吏部"
+        }
+      ]
+    },
+    "auxiliary": {
+      "displayName": "钦天监",
+      "stateName": null,
+      "stateLabel": null,
+      "icon": "📰",
+      "action": null,
+      "color": "#9b59b6",
+      "pipelineDept": null,
+      "agents": [
+        {
+          "id": "zaochao",
+          "label": "钦天监",
+          "role": "朝报官",
+          "duty": "每日新闻采集与简报",
+          "emoji": "📰",
+          "rank": "正三品"
+        }
+      ]
+    }
+  },
+  "extraColors": {
+    "皇上": "#ffd700",
+    "回奏": "#2ecc8a"
+  },
+  "fixedStates": {
+    "Inbox":     { "label": "收件",   "dept": "皇上",   "icon": "👑", "action": "下旨" },
+    "Pending":   { "label": "待处理", "pipeIndex": 0 },
+    "Doing":     { "label": "执行中", "pipeIndex": 5 },
+    "Review":    { "label": "待审查", "dept": "尚书省", "icon": "🔎", "action": "汇总" },
+    "Done":      { "label": "已完成", "dept": "回奏",   "icon": "✅", "action": "完成" },
+    "Blocked":   { "label": "阻塞",   "pipeIndex": 5 },
+    "Cancelled": { "label": "已取消", "pipeIndex": 5 },
+    "Next":      { "label": "待执行", "pipeIndex": 4 }
+  }
+}

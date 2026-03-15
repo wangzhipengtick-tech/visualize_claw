@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
-import { useStore, getPipeStatus, deptColor, stateLabel, STATE_LABEL } from '../store';
+import { useStore, getPipeStatus, deptColor, stateLabel, STATE_LABEL, getAgentLabel } from '../store';
 import { api } from '../api';
 import type {
   Task,
@@ -9,20 +9,6 @@ import type {
   TodoItem,
   PhaseDuration,
 } from '../api';
-
-const AGENT_LABELS: Record<string, string> = {
-  main: '太子',
-  zhongshu: '中书省',
-  menxia: '门下省',
-  shangshu: '尚书省',
-  libu: '礼部',
-  hubu: '户部',
-  bingbu: '兵部',
-  xingbu: '刑部',
-  gongbu: '工部',
-  libu_hr: '吏部',
-  zaochao: '钦天监',
-};
 
 const NEXT_LABELS: Record<string, string> = {
   Taizi: '中书省起草',
@@ -569,7 +555,7 @@ function LiveActivitySection({
         {grouped.size > 0 ? (
           <div className="la-groups">
             {Array.from(grouped.entries()).map(([agent, items]) => {
-              const label = AGENT_LABELS[agent] || agent || '未标识';
+              const label = getAgentLabel(agent) || '未标识';
               const last = items[items.length - 1];
               const lastTime = last?.at ? fmtActivityTime(last.at) : '--:--:--';
               return (
@@ -603,7 +589,7 @@ function ActivityEntryView({ entry: a }: { entry: ActivityEntry }) {
   const time = fmtActivityTime(a.at);
   const agBadge = a.agent ? (
     <span style={{ fontSize: 9, color: 'var(--muted)', background: 'var(--panel)', padding: '1px 4px', borderRadius: 3, marginRight: 4 }}>
-      {AGENT_LABELS[a.agent] || a.agent}
+      {getAgentLabel(a.agent)}
     </span>
   ) : null;
 

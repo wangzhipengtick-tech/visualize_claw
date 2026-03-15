@@ -905,7 +905,7 @@ function restoreGlobalScanState(){
 }
 
 /* ══ PIPELINE DEFINITION ══ */
-const PIPE = [
+let PIPE = [
   {key:'Inbox',    dept:'皇上',   icon:'👑', action:'下旨'},
   {key:'Taizi',    dept:'太子',   icon:'🤴', action:'分拣'},
   {key:'Zhongshu', dept:'中书省', icon:'📜', action:'起草'},
@@ -915,10 +915,10 @@ const PIPE = [
   {key:'Review',   dept:'尚书省', icon:'🔎', action:'汇总'},
   {key:'Done',     dept:'回奏',   icon:'✅', action:'完成'},
 ];
-const PIPE_STATE_IDX = {Inbox:0,Pending:0,Taizi:1,Zhongshu:2,Menxia:3,Assigned:4,Doing:5,Review:6,Done:7,Blocked:5,Cancelled:5,Next:4};
+let PIPE_STATE_IDX = {Inbox:0,Pending:0,Taizi:1,Zhongshu:2,Menxia:3,Assigned:4,Doing:5,Review:6,Done:7,Blocked:5,Cancelled:5,Next:4};
 
 /* ══ DEPT COLORS ══ */
-const DEPT_COLOR = {'太子':'#e8a040','中书省':'#a07aff','门下省':'#6a9eff','尚书省':'#6aef9a','礼部':'#f5c842','户部':'#ff9a6a','兵部':'#ff5270','刑部':'#cc4444','工部':'#44aaff','吏部':'#9b59b6','皇上':'#ffd700','回奏':'#2ecc8a'};
+let DEPT_COLOR = {'太子':'#e8a040','中书省':'#a07aff','门下省':'#6a9eff','尚书省':'#6aef9a','礼部':'#f5c842','户部':'#ff9a6a','兵部':'#ff5270','刑部':'#cc4444','工部':'#44aaff','吏部':'#9b59b6','皇上':'#ffd700','回奏':'#2ecc8a'};
 function deptColor(d){return DEPT_COLOR[d]||'#6a9eff'}
 
 /* ══ UTILS ══ */
@@ -926,7 +926,7 @@ const esc=s=>s?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g
 async function fetchJ(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.json()}
 async function postJ(u,d){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});return r.json()}
 function toast(msg,type='ok',ms=3000){const el=document.createElement('div');el.className=`toast ${type}`;el.textContent=msg;document.getElementById('toaster').appendChild(el);setTimeout(()=>el.remove(),ms)}
-const STATE_LABEL={Inbox:'收件',Pending:'待处理',Taizi:'太子分拣',Zhongshu:'中书起草',Menxia:'门下审议',Assigned:'已派发',Doing:'执行中',Review:'待审查',Done:'已完成',Blocked:'阻塞',Cancelled:'已取消',Next:'待执行'};
+let STATE_LABEL={Inbox:'收件',Pending:'待处理',Taizi:'太子分拣',Zhongshu:'中书起草',Menxia:'门下审议',Assigned:'已派发',Doing:'执行中',Review:'待审查',Done:'已完成',Blocked:'阻塞',Cancelled:'已取消',Next:'待执行'};
 // 根据轮次动态生成状态标签
 function stateLabel(t){
   const r = t.review_round||0;
@@ -1138,20 +1138,20 @@ async function wakeAllAgents(){
 }
 
 /* ══ DEPT MONITOR ══ */
+let DEPTS = [
+  {id:'taizi',   label:'太子',  emoji:'🤴',role:'太子',    rank:'储君'},
+  {id:'zhongshu',label:'中书省',emoji:'📜',role:'中书令',  rank:'正一品'},
+  {id:'menxia',  label:'门下省',emoji:'🔍',role:'侍中',    rank:'正一品'},
+  {id:'shangshu',label:'尚书省',emoji:'📮',role:'尚书令',  rank:'正一品'},
+  {id:'libu',    label:'礼部',  emoji:'📝',role:'礼部尚书',rank:'正二品'},
+  {id:'hubu',    label:'户部',  emoji:'💰',role:'户部尚书',rank:'正二品'},
+  {id:'bingbu',  label:'兵部',  emoji:'⚔️',role:'兵部尚书',rank:'正二品'},
+  {id:'xingbu',  label:'刑部',  emoji:'⚖️',role:'刑部尚书',rank:'正二品'},
+  {id:'gongbu',  label:'工部',  emoji:'🔧',role:'工部尚书',rank:'正二品'},
+  {id:'libu_hr', label:'吏部',  emoji:'👔',role:'吏部尚书',rank:'正二品'},
+  {id:'zaochao', label:'钦天监',emoji:'🌟',role:'朝报官',  rank:'正三品'},
+];
 function renderMonitor(tasks){
-  const DEPTS = [
-    {id:'taizi',   label:'太子',  emoji:'🤴',role:'太子',    rank:'储君'},
-    {id:'zhongshu',label:'中书省',emoji:'📜',role:'中书令',  rank:'正一品'},
-    {id:'menxia',  label:'门下省',emoji:'🔍',role:'侍中',    rank:'正一品'},
-    {id:'shangshu',label:'尚书省',emoji:'📮',role:'尚书令',  rank:'正一品'},
-    {id:'libu',    label:'礼部',  emoji:'📝',role:'礼部尚书',rank:'正二品'},
-    {id:'hubu',    label:'户部',  emoji:'💰',role:'户部尚书',rank:'正二品'},
-    {id:'bingbu',  label:'兵部',  emoji:'⚔️',role:'兵部尚书',rank:'正二品'},
-    {id:'xingbu',  label:'刑部',  emoji:'⚖️',role:'刑部尚书',rank:'正二品'},
-    {id:'gongbu',  label:'工部',  emoji:'🔧',role:'工部尚书',rank:'正二品'},
-    {id:'libu_hr', label:'吏部',  emoji:'👔',role:'吏部尚书',rank:'正二品'},
-    {id:'zaochao', label:'钦天监',emoji:'🌟',role:'朝报官',  rank:'正三品'},
-  ];
 
   // 每个部门当前承接的旨意：从 JJC 任务里找 org 匹配且非 Done 的
   const activeTasks = tasks.filter(t => isEdict(t) && t.state !== 'Done' && t.state !== 'Next');
@@ -3145,9 +3145,26 @@ async function executeTemplate(e, tplId){
   }
 }
 
+/* ══ LOAD ORG CONFIG ══ */
+async function loadOrgConfig(){
+  try{
+    const cfg = await fetchJ(API+'/api/org-config');
+    if(cfg.pipeline) PIPE = cfg.pipeline;
+    if(cfg.pipeStateIdx) PIPE_STATE_IDX = cfg.pipeStateIdx;
+    if(cfg.deptColor) DEPT_COLOR = cfg.deptColor;
+    if(cfg.stateLabels) STATE_LABEL = cfg.stateLabels;
+    if(cfg.depts) DEPTS = cfg.depts;
+    if(cfg.agentLabels){
+      Object.keys(cfg.agentLabels).forEach(k=>{AGENT_LABEL_MAP[k]=cfg.agentLabels[k]});
+    }
+  }catch(e){
+    console.warn('loadOrgConfig failed, using defaults:', e);
+  }
+}
+
 /* ══ INIT ══ */
 restoreGlobalScanState();
-loadAll().then(()=>showCeremony());
+loadOrgConfig().then(()=>loadAll()).then(()=>showCeremony());
 startCd();
 </script>
 </body>

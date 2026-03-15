@@ -14,11 +14,13 @@ import {
   type MorningBrief,
   type SubConfig,
   type ChangeLogEntry,
+  type OrgConfig,
 } from './api';
 
 // ── Pipeline Definition (PIPE) ──
+// 默认值（兼容无 API 场景），启动后从 /api/org-config 动态覆盖
 
-export const PIPE = [
+export let PIPE: { key: string; dept: string; icon: string; action: string }[] = [
   { key: 'Inbox',    dept: '皇上',   icon: '👑', action: '下旨' },
   { key: 'Taizi',    dept: '太子',   icon: '🤴', action: '分拣' },
   { key: 'Zhongshu', dept: '中书省', icon: '📜', action: '起草' },
@@ -27,24 +29,30 @@ export const PIPE = [
   { key: 'Doing',    dept: '六部',   icon: '⚙️', action: '执行' },
   { key: 'Review',   dept: '尚书省', icon: '🔎', action: '汇总' },
   { key: 'Done',     dept: '回奏',   icon: '✅', action: '完成' },
-] as const;
+];
 
-export const PIPE_STATE_IDX: Record<string, number> = {
+export let PIPE_STATE_IDX: Record<string, number> = {
   Inbox: 0, Pending: 0, Taizi: 1, Zhongshu: 2, Menxia: 3,
   Assigned: 4, Doing: 5, Review: 6, Done: 7, Blocked: 5, Cancelled: 5, Next: 4,
 };
 
-export const DEPT_COLOR: Record<string, string> = {
+export let DEPT_COLOR: Record<string, string> = {
   '太子': '#e8a040', '中书省': '#a07aff', '门下省': '#6a9eff', '尚书省': '#6aef9a',
   '礼部': '#f5c842', '户部': '#ff9a6a', '兵部': '#ff5270', '刑部': '#cc4444',
   '工部': '#44aaff', '吏部': '#9b59b6', '皇上': '#ffd700', '回奏': '#2ecc8a',
 };
 
-export const STATE_LABEL: Record<string, string> = {
+export let STATE_LABEL: Record<string, string> = {
   Inbox: '收件', Pending: '待处理', Taizi: '太子分拣', Zhongshu: '中书起草',
   Menxia: '门下审议', Assigned: '已派发', Doing: '执行中', Review: '待审查',
   Done: '已完成', Blocked: '阻塞', Cancelled: '已取消', Next: '待执行',
 };
+
+let _agentLabels: Record<string, string> = {};
+
+export function getAgentLabel(id: string): string {
+  return _agentLabels[id] || id;
+}
 
 export function deptColor(d: string): string {
   return DEPT_COLOR[d] || '#6a9eff';
@@ -99,7 +107,7 @@ export const TAB_DEFS: { key: TabKey; label: string; icon: string }[] = [
 
 // ── DEPTS for monitor ──
 
-export const DEPTS = [
+export let DEPTS: { id: string; label: string; emoji: string; role: string; rank: string }[] = [
   { id: 'taizi',    label: '太子',   emoji: '🤴', role: '太子',     rank: '储君' },
   { id: 'zhongshu', label: '中书省', emoji: '📜', role: '中书令',   rank: '正一品' },
   { id: 'menxia',   label: '门下省', emoji: '🔍', role: '侍中',     rank: '正一品' },
@@ -112,6 +120,21 @@ export const DEPTS = [
   { id: 'libu_hr',  label: '吏部',   emoji: '👔', role: '吏部尚书', rank: '正二品' },
   { id: 'zaochao',  label: '钦天监', emoji: '🌟', role: '朝报官',   rank: '正三品' },
 ];
+
+/** 从 /api/org-config 加载组织架构配置，覆盖默认值 */
+export async function loadOrgConfig(): Promise<void> {
+  try {
+    const cfg: OrgConfig = await api.orgConfig();
+    if (cfg.pipeline) PIPE = cfg.pipeline;
+    if (cfg.pipeStateIdx) PIPE_STATE_IDX = cfg.pipeStateIdx;
+    if (cfg.deptColor) DEPT_COLOR = cfg.deptColor;
+    if (cfg.stateLabels) STATE_LABEL = cfg.stateLabels;
+    if (cfg.agentLabels) _agentLabels = cfg.agentLabels;
+    if (cfg.depts) DEPTS = cfg.depts;
+  } catch {
+    // API 不可用时保持默认值
+  }
+}
 
 // ── Templates ──
 
@@ -408,7 +431,7 @@ let _cdTimer: ReturnType<typeof setInterval> | null = null;
 
 export function startPolling() {
   if (_cdTimer) return;
-  useStore.getState().loadAll();
+  loadOrgConfig().then(() => useStore.getState().loadAll());
   _cdTimer = setInterval(() => {
     const s = useStore.getState();
     const cd = s.countdown - 1;

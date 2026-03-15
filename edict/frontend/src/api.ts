@@ -25,6 +25,8 @@ async function postJ<T>(url: string, data: unknown): Promise<T> {
 // ── API 接口 ──
 
 export const api = {
+  // 组织架构配置
+  orgConfig: () => fetchJ<OrgConfig>(`${API_BASE}/api/org-config`),
   // 核心数据
   liveStatus: () => fetchJ<LiveStatus>(`${API_BASE}/api/live-status`),
   agentConfig: () => fetchJ<AgentConfig>(`${API_BASE}/api/agent-config`),
@@ -96,6 +98,32 @@ export const api = {
 };
 
 // ── Types ──
+
+export interface OrgConfigStage {
+  key: string;
+  dept: string;
+  icon: string;
+  action: string;
+}
+
+export interface OrgConfigDept {
+  id: string;
+  label: string;
+  role: string;
+  emoji: string;
+  rank?: string;
+}
+
+export interface OrgConfig {
+  version: number;
+  pipeline: OrgConfigStage[];
+  pipeStateIdx: Record<string, number>;
+  stateLabels: Record<string, string>;
+  deptColor: Record<string, string>;
+  agentLabels: Record<string, string>;
+  depts: OrgConfigDept[];
+  permissionMatrix: Record<string, string[]>;
+}
 
 export interface ActionResult {
   ok: boolean;

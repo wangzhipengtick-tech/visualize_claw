@@ -858,22 +858,11 @@ def wake_agent(agent_id, message=''):
 
 # ══ Agent 实时活动读取 ══
 
-# 状态 → agent_id 映射
-_STATE_AGENT_MAP = {
-    'Taizi': 'taizi',
-    'Zhongshu': 'zhongshu',
-    'Menxia': 'menxia',
-    'Assigned': 'shangshu',
-    'Doing': None,         # 六部，需从 org 推断
-    'Review': 'shangshu',
-    'Next': None,          # 待执行，从 org 推断
-    'Pending': 'zhongshu', # 待处理，默认中书省
-}
-_ORG_AGENT_MAP = {
-    '礼部': 'libu', '户部': 'hubu', '兵部': 'bingbu',
-    '刑部': 'xingbu', '工部': 'gongbu', '吏部': 'libu_hr',
-    '中书省': 'zhongshu', '门下省': 'menxia', '尚书省': 'shangshu',
-}
+# 状态 → agent_id / 组织 → agent_id 映射（从 org_config.json 派生）
+from org_registry import get_registry as _get_org_registry
+_org_reg = _get_org_registry()
+_STATE_AGENT_MAP = _org_reg.state_agent_map
+_ORG_AGENT_MAP = _org_reg.org_agent_map
 
 _TERMINAL_STATES = {'Done', 'Cancelled'}
 
@@ -1866,21 +1855,9 @@ def get_task_activity(task_id):
     return result
 
 
-# 状态推进顺序（手动推进用）
-_STATE_FLOW = {
-    'Pending':  ('Taizi', '皇上', '太子', '待处理旨意转交太子分拣'),
-    'Taizi':    ('Zhongshu', '太子', '中书省', '太子分拣完毕，转中书省起草'),
-    'Zhongshu': ('Menxia', '中书省', '门下省', '中书省方案提交门下省审议'),
-    'Menxia':   ('Assigned', '门下省', '尚书省', '门下省准奏，转尚书省派发'),
-    'Assigned': ('Doing', '尚书省', '六部', '尚书省开始派发执行'),
-    'Next':     ('Doing', '尚书省', '六部', '待执行任务开始执行'),
-    'Doing':    ('Review', '六部', '尚书省', '各部完成，进入汇总'),
-    'Review':   ('Done', '尚书省', '太子', '全流程完成，回奏太子转报皇上'),
-}
-_STATE_LABELS = {
-    'Pending': '待处理', 'Taizi': '太子', 'Zhongshu': '中书省', 'Menxia': '门下省',
-    'Assigned': '尚书省', 'Next': '待执行', 'Doing': '执行中', 'Review': '审查', 'Done': '完成',
-}
+# 状态推进顺序 + 标签（从 org_config.json 派生）
+_STATE_FLOW = _org_reg.state_flow
+_STATE_LABELS = _org_reg.state_labels
 
 
 def dispatch_for_state(task_id, task, new_state, trigger='state-transition'):
@@ -2132,6 +2109,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(read_json(DATA / 'live_status.json'))
         elif p == '/api/agent-config':
             self.send_json(read_json(DATA / 'agent_config.json'))
+        elif p == '/api/org-config':
+            self.send_json(_org_reg.to_api_response())
         elif p == '/api/model-change-log':
             self.send_json(read_json(DATA / 'model_change_log.json', []))
         elif p == '/api/last-result':

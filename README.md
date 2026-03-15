@@ -284,9 +284,9 @@ chmod +x install.sh && ./install.sh
 ```
 
 安装脚本自动完成：
-- ✅ 创建全量 Agent Workspace（含太子/吏部/早朝，兼容历史 main）
+- ✅ 从 `org_config.json` 读取组织架构，动态创建 Agent Workspace
 - ✅ 写入各省部 SOUL.md（角色人格 + 工作流规则 + 数据清洗规范）
-- ✅ 注册 Agent 及权限矩阵到 `openclaw.json`
+- ✅ 注册 Agent 及权限矩阵到 `openclaw.json`（权限从层级关系自动派生）
 - ✅ 构建 React 前端（需 Node.js 18+，如未安装则跳过）
 - ✅ 初始化数据目录 + 首次数据同步
 - ✅ 重启 Gateway 使配置生效
@@ -389,7 +389,8 @@ open http://127.0.0.1:7891
 ## 📁 项目结构
 
 ```
-edict/
+visualize_claw/
+├── org_config.json             # 🔧 中央组织配置（层级、Agent、权限矩阵，一处修改全局生效）
 ├── agents/                     # 12 个 Agent 的人格模板
 │   ├── taizi/SOUL.md           # 太子 · 消息分拣（含旨意标题规范）
 │   ├── zhongshu/SOUL.md        # 中书省 · 规划中枢
@@ -407,6 +408,7 @@ edict/
 │   ├── dist/                   # React 前端构建产物（Docker 镜像内包含，本地可选）
 │   └── server.py               # API 服务器（Python 标准库 · 零依赖 · ~1200 行）
 ├── scripts/
+│   ├── org_registry.py         # 配置加载器（读取 org_config.json，自动派生所有映射表）
 │   ├── run_loop.sh             # 数据刷新循环（每 15 秒）
 │   ├── kanban_update.py        # 看板 CLI（含旨意数据清洗 + 标题校验）
 │   ├── skill_manager.py        # Skill 管理工具（远程/本地 Skills 添加、更新、移除）
@@ -418,7 +420,8 @@ edict/
 │   ├── apply_model_changes.py
 │   └── file_lock.py            # 文件锁（防多 Agent 并发写入）
 ├── tests/
-│   └── test_e2e_kanban.py      # 端到端测试（17 个断言）
+│   ├── test_e2e_kanban.py      # 端到端测试（17 个断言）
+│   └── test_org_registry.py    # 配置加载器单元测试（25 个断言）
 ├── data/                       # 运行时数据（gitignored）
 ├── docs/
 │   ├── task-dispatch-architecture.md  # 📚 详细架构文档：任务分发、流转、调度的完整设计（业务+技术）
@@ -539,6 +542,7 @@ curl http://localhost:7891/api/remote-skills-list
 |------|------|
 | **React 18 前端** | TypeScript + Vite + Zustand 状态管理，13 个功能组件 |
 | **纯 stdlib 后端** | `server.py` 基于 `http.server`，零依赖，同时提供 API + 静态文件服务 |
+| **可配置组织架构** | 单一 `org_config.json` 定义全部层级、Agent、权限矩阵 —— 改一个文件即可切换组织架构 |
 | **Agent 思考可视** | 实时展示 Agent 的 thinking 过程、工具调用、返回结果 |
 | **一键安装** | `install.sh` 自动完成全部配置 |
 | **15 秒同步** | 数据自动刷新，看板倒计时显示 |
@@ -651,7 +655,40 @@ python3 scripts/skill_manager.py import-official-hub --agents zhongshu
 </details>
 
 ---
-## �🗺️ Roadmap
+
+## 🎨 自定义组织架构
+
+整个组织架构定义在一个文件中：**`org_config.json`**。5+1 个职能层级固定，其余全部可自由配置：
+
+| 层级 | 职能 | 默认配置 | 可配置项 |
+|------|------|---------|:---:|
+| **triage** | 消息分拣 | 太子 | Agent 名称、emoji、角色 |
+| **planning** | 任务规划 | 中书省 | Agent 名称、emoji、角色 |
+| **review** | 质量审核 | 门下省 | Agent 名称、emoji、角色 |
+| **dispatch** | 任务派发 | 尚书省 | Agent 名称、emoji、角色 |
+| **execution** | 并行执行 | 六部 | Agent 数量、名称、专长 |
+| **auxiliary** | 定时任务 | 早朝官 | Agent 名称、emoji、角色 |
+
+### 示例：改造成现代公司
+
+编辑 `org_config.json` —— 修改 `displayName`、各 agent 的 `label`/`role`/`emoji`，无需改代码：
+
+```json
+{
+  "triage": { "displayName": "前台", "agents": [{"id": "reception", "label": "前台", ...}] },
+  "planning": { "displayName": "产品部", "agents": [{"id": "pm", "label": "产品经理", ...}] },
+  "review": { "displayName": "QA", "agents": [{"id": "qa", "label": "测试主管", ...}] },
+  "dispatch": { "displayName": "技术主管", "agents": [{"id": "em", "label": "技术经理", ...}] },
+  "execution": { "displayName": "研发团队", "agents": [{"id": "frontend", ...}, {"id": "backend", ...}] }
+}
+```
+
+权限矩阵、流水线、状态标签、看板颜色等所有派生映射**从层级关系自动生成**。修改后运行 `install.sh` 即可生效。
+
+API 端点：`GET /api/org-config` —— 返回完整的派生配置，供前端消费。
+
+---
+## 🗺️ Roadmap
 
 > 完整路线图及参与方式：[ROADMAP.md](ROADMAP.md)
 
@@ -670,6 +707,7 @@ python3 scripts/skill_manager.py import-official-hub --agents zhongshu
 - [x] 旨意数据清洗（路径/元数据/前缀自动剥离）
 - [x] 重复任务防护 + 已完成任务保护
 - [x] 端到端测试覆盖（17 个断言）
+- [x] 可配置组织架构（`org_config.json` 一个文件定义全部 Agent、层级、权限矩阵）
 - [x] React 18 前端重构（TypeScript + Vite + Zustand · 13 组件）
 - [x] Agent 思考过程可视化（实时 thinking / 工具调用 / 返回结果）
 - [x] 前后端一体化部署（server.py 同时提供 API + 静态文件服务）

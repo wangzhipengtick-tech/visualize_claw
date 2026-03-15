@@ -92,7 +92,14 @@ backup_existing() {
 create_workspaces() {
   info "创建 Agent Workspace..."
   
-  AGENTS=(taizi zhongshu menxia shangshu hubu libu bingbu xingbu gongbu libu_hr zaochao)
+  # 从 org_config.json 动态读取 Agent 列表
+  AGENTS=($(python3 -c "
+import json
+cfg = json.load(open('$REPO_DIR/org_config.json'))
+for layer in cfg['layers'].values():
+    for a in layer.get('agents', []):
+        print(a['id'])
+"))
   for agent in "${AGENTS[@]}"; do
     ws="$OC_HOME/workspace-$agent"
     mkdir -p "$ws/skills"
@@ -128,25 +135,27 @@ register_agents() {
   cp "$OC_CFG" "$OC_CFG.bak.sansheng-$(date +%Y%m%d-%H%M%S)"
   log "已备份配置: $OC_CFG.bak.*"
 
-  python3 << 'PYEOF'
-import json, pathlib, sys
+  REPO_DIR="$REPO_DIR" python3 << 'PYEOF'
+import json, pathlib, sys, os
+
+# 从 org_registry 动态读取 Agent 列表和权限矩阵
+repo_dir = os.environ.get('REPO_DIR', '.')
+scripts_dir = str(pathlib.Path(repo_dir) / 'scripts')
+if scripts_dir not in sys.path:
+    sys.path.insert(0, scripts_dir)
+os.environ['ORG_CONFIG_PATH'] = str(pathlib.Path(repo_dir) / 'org_config.json')
+
+from org_registry import get_registry
+reg = get_registry()
+perm = reg.permission_matrix
 
 cfg_path = pathlib.Path.home() / '.openclaw' / 'openclaw.json'
 cfg = json.loads(cfg_path.read_text())
 
-AGENTS = [
-  {"id": "taizi",    "subagents": {"allowAgents": ["zhongshu"]}},
-    {"id": "zhongshu", "subagents": {"allowAgents": ["menxia", "shangshu"]}},
-    {"id": "menxia",   "subagents": {"allowAgents": ["shangshu", "zhongshu"]}},
-  {"id": "shangshu", "subagents": {"allowAgents": ["zhongshu", "menxia", "hubu", "libu", "bingbu", "xingbu", "gongbu", "libu_hr"]}},
-    {"id": "hubu",     "subagents": {"allowAgents": ["shangshu"]}},
-    {"id": "libu",     "subagents": {"allowAgents": ["shangshu"]}},
-    {"id": "bingbu",   "subagents": {"allowAgents": ["shangshu"]}},
-    {"id": "xingbu",   "subagents": {"allowAgents": ["shangshu"]}},
-    {"id": "gongbu",   "subagents": {"allowAgents": ["shangshu"]}},
-  {"id": "libu_hr",  "subagents": {"allowAgents": ["shangshu"]}},
-  {"id": "zaochao",  "subagents": {"allowAgents": []}},
-]
+AGENTS = []
+for agent_id in reg.agent_ids:
+    allow = perm.get(agent_id, [])
+    AGENTS.append({"id": agent_id, "subagents": {"allowAgents": allow}})
 
 agents_cfg = cfg.setdefault('agents', {})
 agents_list = agents_cfg.get('list', [])

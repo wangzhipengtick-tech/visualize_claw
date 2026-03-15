@@ -204,9 +204,9 @@ chmod +x install.sh && ./install.sh
 ```
 
 The installer automatically:
-- Creates workspaces for all departments (`~/.openclaw/workspace-*`, including Crown Prince/HR/Briefing)
+- Reads `org_config.json` to dynamically create Agent workspaces
 - Writes SOUL.md personality files for each department
-- Registers agents + permission matrix in `openclaw.json`
+- Registers agents + permission matrix in `openclaw.json` (permissions auto-derived from layer relationships)
 - Initializes data directory + first sync
 - Restarts Gateway
 
@@ -304,7 +304,8 @@ Emperor → Prince Triage → Planning → Review → Assigned → Executing →
 ## 📁 Project Structure
 
 ```
-edict/
+visualize_claw/
+├── org_config.json             # Central org config (layers, agents, permissions)
 ├── agents/                     # 12 agent personality templates (SOUL.md)
 │   ├── taizi/                  #   Crown Prince (triage)
 │   ├── zhongshu/               #   Planning Dept
@@ -319,10 +320,12 @@ edict/
 │   ├── dist/                   # Pre-built React frontend (included in Docker image)
 │   └── server.py               # API server (stdlib, zero deps)
 ├── scripts/                    # Data sync & automation scripts
+│   ├── org_registry.py         #   Config loader (reads org_config.json, derives all mappings)
 │   ├── kanban_update.py        #   Kanban CLI with data sanitization (~300 lines)
 │   └── ...                     #   fetch_morning_news, sync, screenshots, etc.
 ├── tests/                      # E2E tests
-│   └── test_e2e_kanban.py      #   Kanban sanitization tests (17 assertions)
+│   ├── test_e2e_kanban.py      #   Kanban sanitization tests (17 assertions)
+│   └── test_org_registry.py    #   Org config unit tests (25 assertions)
 ├── data/                       # Runtime data (gitignored)
 ├── docs/                       # Documentation + screenshots
 ├── install.sh                  # One-click installer
@@ -337,10 +340,44 @@ edict/
 |---|---|
 | **React 18 Frontend** | TypeScript + Vite + Zustand, 13 components |
 | **stdlib Backend** | `server.py` on `http.server`, zero dependencies |
+| **Configurable Org Architecture** | Single `org_config.json` defines all layers, agents, permissions — swap from "Three Departments" to any org structure |
 | **Agent Thinking Visible** | Real-time display of agent thinking, tool calls, results |
 | **One-click Install** | Workspace creation to Gateway restart |
 | **15s Auto-sync** | Live data refresh with countdown |
 | **Daily Ceremony** | Immersive opening animation |
+
+---
+
+## 🎨 Custom Org Architecture
+
+The entire organizational structure is defined in a single file: **`org_config.json`**. The 5+1 functional layers are fixed, but everything else is freely configurable:
+
+| Layer | Function | Default | Configurable |
+|-------|----------|---------|:---:|
+| **triage** | Message filtering | Crown Prince (太子) | Agent name, emoji, role |
+| **planning** | Task decomposition | Planning Dept (中书省) | Agent name, emoji, role |
+| **review** | Quality gate | Review Dept (门下省) | Agent name, emoji, role |
+| **dispatch** | Task assignment | Dispatch Dept (尚书省) | Agent name, emoji, role |
+| **execution** | Parallel work | 6 Ministries | Number of agents, names, specialties |
+| **auxiliary** | Scheduled tasks | Briefing Officer | Agent name, emoji, role |
+
+### Example: Rename to a Modern Company
+
+Edit `org_config.json` — change `displayName`, agent `label`/`role`/`emoji`, and you're done. No code changes needed:
+
+```json
+{
+  "triage": { "displayName": "Reception", "agents": [{"id": "reception", "label": "Front Desk", ...}] },
+  "planning": { "displayName": "Product", "agents": [{"id": "pm", "label": "Product Manager", ...}] },
+  "review": { "displayName": "QA", "agents": [{"id": "qa", "label": "QA Lead", ...}] },
+  "dispatch": { "displayName": "Engineering Manager", "agents": [{"id": "em", "label": "Eng Manager", ...}] },
+  "execution": { "displayName": "Dev Team", "agents": [{"id": "frontend", ...}, {"id": "backend", ...}] }
+}
+```
+
+The permission matrix, pipeline, state labels, dashboard colors, and all derived mappings are **auto-generated** from the layer relationships. Run `install.sh` to apply.
+
+API endpoint: `GET /api/org-config` — returns the full derived config for frontend consumption.
 
 ---
 
@@ -363,6 +400,7 @@ edict/
 - [x] Edict data sanitization (title/remark cleaning, dirty data rejection)
 - [x] Duplicate task overwrite protection
 - [x] E2E kanban tests (17 assertions)
+- [x] Configurable org architecture (`org_config.json` — single file defines all agents, layers, permissions)
 
 ### Phase 2 — Institutional Depth 🚧
 - [ ] Imperial approval mode (human-in-the-loop)
